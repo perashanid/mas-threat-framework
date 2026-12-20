@@ -1,0 +1,1 @@
+{"hosts":[{"name":"siem","ip":"10.10.0.10","role":"server","os":"linux"},{"name":"vagrant","ip":"10.10.0.10","role":"server","os":"linux"}]}
