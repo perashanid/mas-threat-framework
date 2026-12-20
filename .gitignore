@@ -1,0 +1,132 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.manifest
+*.spec
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+.virtualenv/
+
+# IDEs and editors
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+*.ipynb_checkpoints/
+
+# Testing
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+.hypothesis/
+*.cover
+*.log
+
+# Data files (large datasets)
+data/
+!data/.gitkeep
+!data/README.md
+
+# Model files (large binary files)
+models/
+!models/.gitkeep
+!models/README.md
+
+# Results and experiments
+results/
+!results/.gitkeep
+!results/README.md
+
+# LLM cache
+data/llm_cache/
+
+# Lab exports (sensitive/large files)
+lab_exports/*/wazuh/
+lab_exports/*/pcap/
+lab_exports/*.pcap
+lab_exports/*.log
+
+# Testbed sensitive files
+testbed/.vagrant/
+testbed/logs/
+testbed/*.log
+
+# Documentation builds
+docs/_build/
+docs/.doctrees/
+docs/*.docx
+!docs/report.docx
+docs/*.pdf
+
+# Streamlit
+.streamlit/secrets.toml
+.streamlit/credentials.toml
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*.backup
+*.orig
+
+# OS files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+desktop.ini
+
+# Audit ledger (if sensitive)
+# results/ledger.db  # Uncomment if you don't want to track the ledger
+
+# Large binary datasets
+*.csv
+*.parquet
+*.h5
+*.hdf5
+*.pkl
+*.pickle
+!data/sample*.csv  # Keep example/sample files
+
+# Compiled STIX/ATT&CK bundles (can be large)
+# data/raw/attack/  # Uncomment if too large
