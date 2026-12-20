@@ -1,0 +1,67 @@
+# Isolated attack-simulation lab for testing the framework end to end.
+#
+#   LAB_PROFILE=lite  vagrant up      # siem + lnx01             (~5 GB RAM)  Linux-only scenarios
+#   LAB_PROFILE=full  vagrant up      # siem + lnx01 + win10     (~9 GB RAM)  all scenarios
+#
+# Networking
+#   adapter 1: VirtualBox NAT, used ONLY for provisioning and for `vagrant ssh` between runs.
+#              Unplug it before every attack run:   powershell -File isolate.ps1 off
+#   adapter 2: VirtualBox *internal network* "mathreat-lab" (10.10.0.0/24). It has no route to the
+#              host, the LAN or the internet; all lab traffic, attacks included, stays on it.
+# Shared folder: this directory is mounted at /vagrant (C:\vagrant on Windows) through VirtualBox
+# shared folders, which do not use the network; collected telemetry is written to ./exports/<run>/.
+
+PROFILE = ENV.fetch("LAB_PROFILE", "lite")
+INTNET  = "mathreat-lab"
+WAZUH_VERSION = ENV.fetch("WAZUH_VERSION", "4.12")   # check https://documentation.wazuh.com for the current release
+# VM RAM (MB) is overridable so the lab can fit a memory-constrained host. Defaults suit a dedicated
+# host; lower them (e.g. SIEM_MEM=3072 LNX_MEM=768) when free RAM is tight. Wazuh's indexer wants >=3 GB.
+SIEM_MEM = ENV.fetch("SIEM_MEM", "4096").to_i
+LNX_MEM  = ENV.fetch("LNX_MEM",  "1024").to_i
+WIN_MEM  = ENV.fetch("WIN_MEM",  "4096").to_i
+
+Vagrant.configure("2") do |config|
+  config.vm.box_check_update = false
+  # VirtualBox runs on the slower Hyper-V (NEM) backend when Hyper-V/WSL2 is active on the host, so
+  # guests boot slowly; give SSH longer before Vagrant gives up.
+  config.vm.boot_timeout = ENV.fetch("BOOT_TIMEOUT", "600").to_i
+
+  # --- SIEM / sensor / attacker console: Wazuh manager, Zeek + tcpdump, Caldera server -------------
+  config.vm.define "siem", primary: true do |s|
+    s.vm.box = "bento/ubuntu-22.04"
+    s.vm.hostname = "siem"
+    s.vm.network "private_network", ip: "10.10.0.10", virtualbox__intnet: INTNET
+    s.vm.provider "virtualbox" do |vb|
+      vb.name = "mathreat-siem"; vb.memory = SIEM_MEM; vb.cpus = 4
+      vb.customize ["modifyvm", :id, "--nicpromisc2", "allow-all"]     # sensor sees all lab traffic
+    end
+    s.vm.provision "shell", path: "provision/common_linux.sh"
+    s.vm.provision "shell", path: "provision/siem.sh", env: { "WAZUH_VERSION" => WAZUH_VERSION }
+  end
+
+  # --- Linux server victim: sshd, postfix mail (Maildir), auditd, Wazuh agent ---------------------
+  config.vm.define "lnx01" do |l|
+    l.vm.box = "bento/ubuntu-22.04"
+    l.vm.hostname = "lnx01"
+    l.vm.network "private_network", ip: "10.10.0.31", virtualbox__intnet: INTNET
+    l.vm.provider "virtualbox" do |vb|
+      vb.name = "mathreat-lnx01"; vb.memory = LNX_MEM; vb.cpus = 2
+    end
+    l.vm.provision "shell", path: "provision/common_linux.sh"
+    l.vm.provision "shell", path: "provision/lnx01.sh", env: { "WAZUH_VERSION" => WAZUH_VERSION }
+  end
+
+  # --- Windows workstation victim: Sysmon, Wazuh agent, Atomic Red Team ---------------------------
+  if PROFILE == "full"
+    config.vm.define "win10" do |w|
+      w.vm.box = "gusztavvargadr/windows-10"
+      w.vm.hostname = "WIN10"
+      w.vm.communicator = "winrm"
+      w.vm.network "private_network", ip: "10.10.0.21", virtualbox__intnet: INTNET
+      w.vm.provider "virtualbox" do |vb|
+        vb.name = "mathreat-win10"; vb.memory = WIN_MEM; vb.cpus = 2; vb.gui = true
+      end
+      w.vm.provision "shell", path: "provision/win10.ps1", env: { "WAZUH_VERSION" => WAZUH_VERSION }
+    end
+  end
+end

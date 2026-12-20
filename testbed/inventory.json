@@ -1,0 +1,5 @@
+{"hosts": [
+  {"name": "siem",  "ip": "10.10.0.10", "role": "attacker"},
+  {"name": "WIN10", "ip": "10.10.0.21", "role": "workstation"},
+  {"name": "lnx01", "ip": "10.10.0.31", "role": "server"}
+]}
